@@ -1,0 +1,32 @@
+name: Build PlayPocket IPA
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and package unsigned IPA
+        run: |
+          APP=Payload/PlayPocket.app
+          mkdir -p "$APP"
+          xcrun -sdk iphoneos swiftc -parse-as-library \
+            -target arm64-apple-ios16.0 \
+            PlayPocketApp.swift -o "$APP/PlayPocket"
+          P="$APP/Info.plist"
+          plutil -create xml1 "$P"
+          plutil -insert CFBundleExecutable -string PlayPocket "$P"
+          plutil -insert CFBundleIdentifier -string com.example.playpocket "$P"
+          plutil -insert CFBundleName -string PlayPocket "$P"
+          plutil -insert CFBundlePackageType -string APPL "$P"
+          plutil -insert CFBundleShortVersionString -string 1.0 "$P"
+          plutil -insert CFBundleVersion -string 1 "$P"
+          plutil -insert MinimumOSVersion -string 16.0 "$P"
+          plutil -insert LSRequiresIPhoneOS -bool true "$P"
+          plutil -insert UIDeviceFamily -json '[1]' "$P"
+          plutil -insert UILaunchScreen -json '{}' "$P"
+          zip -r PlayPocket.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlayPocket
+          path: PlayPocket.ipa
